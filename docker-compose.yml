@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   whisper-app:
     build: .
@@ -10,8 +8,6 @@ services:
       - ./temp:/tmp/uploads
       # Optional: Mount for model caching (speeds up restarts)
       - ./model_cache:/root/.cache/huggingface
-    device_requests:
-      - capabilities: [gpu]
     environment:
       - FLASK_ENV=production
       - PYTHONUNBUFFERED=1

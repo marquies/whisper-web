@@ -1,0 +1,25 @@
+# Model weights, caches and Hugging Face token
+model_cache/
+
+# Uploads and temporary files
+temp/
+*.tmp
+*.log
+
+# Local tool state and secrets
+.omc/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+env/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

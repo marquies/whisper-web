@@ -71,9 +71,10 @@ model = AutoModelForSpeechSeq2Seq.from_pretrained(
     model_id, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
 )
 model.to(device)
-tokenizer = WhisperTokenizer.from_pretrained("openai/whisper-base")
+#tokenizer = WhisperTokenizer.from_pretrained("openai/whisper-base")
 
 processor = AutoProcessor.from_pretrained(model_id)
+tokenizer = processor.tokenizer
 audio = whisper.load_audio(audio_file)
 
 waveform, sample_rate = torchaudio.load(str(audio_file))
@@ -101,24 +102,34 @@ pipe = pipeline(
 )
 
 # Load the video file from the command-line argument
+model = whisper.load_model("large-v3", device="cuda")
 
-try:
-    #result = pipe(video_file)
-    result = pipe(audio_file, return_timestamps=True, generate_kwargs = {"no_speech_threshold":0.6, "logprob_threshold": -1.0})
-except ValueError:
-    pipe = pipeline(
-        "automatic-speech-recognition",
-        model=model,
-        tokenizer=processor.tokenizer,
-        feature_extractor=processor.feature_extractor,
-        max_new_tokens=128,
-        chunk_length_s=30,
-        batch_size=16,
-        #return_timestamps=True,
-        torch_dtype=torch_dtype,
-        device=device,
-    )
-    result = pipe(audio_file,return_timestamps=True,generate_kwargs = {"language":"<|en|>","task":"transcribe", "logprob_threshold": -1.0})
+result = model.transcribe(
+    audio_file, 
+    language="en",
+    verbose=False,
+    no_speech_threshold=0.6,
+    logprob_threshold=-1.0,
+    temperature=0.0
+)
+
+#try:
+#    #result = pipe(video_file)
+#    result = pipe(audio_file, return_timestamps=True, generate_kwargs = {"no_speech_threshold":0.6, "logprob_threshold": -1.0, "temperature": 0.0 })
+#except ValueError:
+#    pipe = pipeline(
+#        "automatic-speech-recognition",
+#        model=model,
+#        tokenizer=processor.tokenizer,
+#        feature_extractor=processor.feature_extractor,
+#        max_new_tokens=128,
+#        chunk_length_s=30,
+#        batch_size=16,
+#        #return_timestamps=True,
+#        torch_dtype=torch_dtype,
+#        device=device,
+#    )
+#    result = pipe(audio_file,return_timestamps=True,generate_kwargs = {"language":"<|en|>","task":"transcribe", "logprob_threshold": -1.0})
 
 
 #print(result["chunks"])
@@ -128,5 +139,28 @@ detected_language = detect(result['text'])
 result['language'] = detected_language
 os.remove(audio_file)
 
-result_json = json.dumps(result, ensure_ascii=False, indent=4)
-print(result_json)
+#result_json = json.dumps(result, ensure_ascii=False, indent=4)
+#print(result_json)
+
+#with open('/tmp/whisper_output.json', 'w') as f:
+#    print(result_json, file=f)
+
+
+# Transform to your expected format
+output = {
+    "text": result["text"],
+    "language": result["language"],
+    "chunks": [
+        {
+            "timestamp": [seg["start"], seg["end"]],
+            "text": seg["text"]
+        }
+        for seg in result["segments"]
+    ]
+}
+
+# Save to JSON file
+#with open("/tmp/whisper_output.json", "w", encoding="utf-8") as f:
+#    json.dump(output, f, ensure_ascii=False, indent=2)
+
+print(json.dumps(output, ensure_ascii=False, indent=2))
